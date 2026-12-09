@@ -1,0 +1,53 @@
+name: StudyHelper Simulator
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build application
+        run: |
+          xcodebuild \
+            -project StudyHelper.xcodeproj \
+            -scheme StudyHelper \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Start iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for r,ds in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in ds if d['name'].startswith('iPhone')))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Launch StudyHelper
+        run: |
+          APP="build/Build/Products/Debug-iphonesimulator/StudyHelper.app"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Info.plist")
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState unplugged --batteryLevel 100
+          xcrun simctl launch "$UDID" "$BUNDLE_ID"
+          sleep 10
+          mkdir -p screenshots
+          xcrun simctl io "$UDID" screenshot screenshots/dashboard.png
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyHelper-Screenshots
+          path: screenshots/
+          if-no-files-found: error
