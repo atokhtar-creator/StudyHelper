@@ -68,7 +68,12 @@ final class Journey: XCTestCase {
         XCTAssertTrue(row(title).exists)
         try take("tasks")
         let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "высокий приоритет")).firstMatch
-        tap(toggle)
+        XCTAssertTrue(toggle.exists)
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        if toggle.value as? String != "1" {
+            let nativeSwitch = toggle.switches.firstMatch
+            if nativeSwitch.exists { nativeSwitch.tap() }
+        }
         XCTAssertTrue(row(title).exists)
         XCTAssertFalse(row("Повторить материал").exists)
         var search = app.searchFields.firstMatch
@@ -110,12 +115,11 @@ final class Journey: XCTestCase {
         let actions = app.navigationBars.buttons.allElementsBoundByIndex.last!
         tap(actions)
         tap(app.buttons["Редактировать"])
-        tap(app.textFields["Название задания"])
-        app.typeText(" — итог\n")
+        tap(app.buttons["Низкий"].firstMatch)
         let editSave = app.buttons["Сохранить задание"]
         if !editSave.isHittable { app.swipeUp() }
         tap(editSave)
-        XCTAssertTrue(app.staticTexts[title + " — итог"].exists)
+        XCTAssertTrue(app.staticTexts["Низкий приоритет"].waitForExistence(timeout: 5))
         tap(actions)
         tap(app.buttons["Удалить"])
         tap(app.buttons["Удалить"])
