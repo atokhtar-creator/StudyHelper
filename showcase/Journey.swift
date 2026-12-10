@@ -22,7 +22,7 @@ final class Journey: XCTestCase {
     }
 
     func row(_ name: String) -> XCUIElement {
-        app.buttons.containing(NSPredicate(format: "label CONTAINS[cd] %@", name)).firstMatch
+        app.buttons.matching(NSPredicate(format: "label CONTAINS[cd] %@", name)).firstMatch
     }
 
     func tab(_ name: String) { tap(app.tabBars.buttons[name]) }
@@ -46,7 +46,7 @@ final class Journey: XCTestCase {
         app.typeText(title)
         tap(app.buttons["Выбрать существующий предмет"])
         tap(app.buttons["Программирование"].firstMatch)
-        let priority = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Приоритет")).firstMatch
+        let priority = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Приоритет")).firstMatch
         tap(priority)
         tap(app.buttons["Высокий"].firstMatch)
         let date = app.datePickers.firstMatch
@@ -72,7 +72,7 @@ final class Journey: XCTestCase {
         tab("Задания")
         XCTAssertTrue(row(title).exists)
         try take("tasks")
-        let toggle = app.switches.containing(NSPredicate(format: "label CONTAINS %@", "высокий приоритет")).firstMatch
+        let toggle = app.switches.matching(NSPredicate(format: "label CONTAINS %@", "высокий приоритет")).firstMatch
         tap(toggle)
         XCTAssertTrue(row(title).exists)
         XCTAssertFalse(row("Повторить материал").exists)

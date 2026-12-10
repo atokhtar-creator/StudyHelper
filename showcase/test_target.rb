@@ -9,6 +9,8 @@ group = project.main_group.new_group('Showcase', 'showcase')
 tests.source_build_phase.add_file_reference(group.new_file('Journey.swift'))
 tests.build_configurations.each do |config|
   config.build_settings.merge!({
+    'PRODUCT_NAME' => 'ShowcaseTests',
+    'ONLY_ACTIVE_ARCH' => 'YES',
     'GENERATE_INFOPLIST_FILE' => 'YES',
     'PRODUCT_BUNDLE_IDENTIFIER' => 'com.atokhtar.studyhelper.showcase',
     'TEST_TARGET_NAME' => app.name,
