@@ -1,0 +1,56 @@
+name: Showcase capture
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'showcase/**'
+      - '.github/workflows/showcase.yml'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare iPhone and UI test scheme
+        run: |
+          ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' || gem install --user-install xcodeproj --no-document
+          ruby showcase/test_target.rb
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; devices=[(r,d) for r,ds in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in ds if d['name'].startswith('iPhone')]; devices.sort(key=lambda item:('iOS-18' not in item[0], item[1]['name'] != 'iPhone 16 Pro Max')); print(devices[0][1]['udid'])")
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryLevel 100
+          xcrun simctl ui "$DEVICE" appearance light
+      - name: Build app and UI tests
+        run: |
+          xcodebuild -scheme Showcase -project StudyHelper.xcodeproj -destination "id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing
+      - name: Record and test the student journey
+        run: |
+          mkdir -p captures
+          python3 -c "import time; print(time.time())" > captures/recording.time
+          xcrun simctl io "$DEVICE" recordVideo --codec=h264 captures/iphone.mp4 > recorder.log 2>&1 &
+          recorder=$!
+          finish() {
+            kill -INT "$recorder" || true
+            wait "$recorder" || true
+            root="$HOME/Library/Developer/CoreSimulator/Devices/$DEVICE/data/Containers/Data/Application"
+            find "$root" -type d -path '*/Documents/showcase' -exec cp -R '{}/.' captures/ \;
+            cat recorder.log
+          }
+          trap finish EXIT
+          xcodebuild -project StudyHelper.xcodeproj -scheme Showcase -destination "id=$DEVICE" -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath Journey.xcresult test-without-building
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: StudyHelper-real-capture
+          path: captures/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: UI-test-diagnostics
+          path: Journey.xcresult/
+
