@@ -17,7 +17,11 @@ final class Journey: XCTestCase {
     }
 
     func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 6), "Missing \(element)", file: file, line: line)
+        if !element.waitForExistence(timeout: 6) {
+            print(app.debugDescription)
+            XCTFail("Missing \(element)", file: file, line: line)
+            return
+        }
         element.tap()
     }
 
@@ -42,28 +46,19 @@ final class Journey: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         try mark("02-create")
         tap(app.buttons["Добавить задание"].firstMatch)
-        tap(app.textFields["Название задания"])
-        app.typeText(title)
-        tap(app.buttons["Выбрать существующий предмет"])
-        tap(app.buttons["Программирование"].firstMatch)
-        let priority = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Приоритет")).firstMatch
-        tap(priority)
-        tap(app.buttons["Высокий"].firstMatch)
-        let date = app.datePickers.firstMatch
-        if !date.isHittable { app.swipeUp() }
-        tap(date)
-        // Use tomorrow, except on the month's last day when yesterday stays visible.
-        let cal = Calendar.current
-        let today = Date()
-        let last = cal.range(of: .day, in: .month, for: today)!.count
-        let offset = cal.component(.day, from: today) == last ? -1 : 1
-        let targetDay = cal.date(byAdding: .day, value: offset, to: today)!
-        let number = String(cal.component(.day, from: targetDay))
-        let day = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label CONTAINS %@", number, number + " ", " " + number + " ")).firstMatch
-        tap(day)
-        if day.exists && day.isHittable {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.14)).tap()
+        let menu = app.buttons["Выбрать существующий предмет"]
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.23, dy: 0.5)).tap()
+        let option = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Программирование")).firstMatch
+        if option.waitForExistence(timeout: 2) {
+            option.tap()
+        } else {
+            tap(app.textFields["Предмет"])
+            app.typeText("Программирование\n")
         }
+        tap(app.buttons["Высокий"].firstMatch)
+        tap(app.buttons["Завтра"])
+        tap(app.textFields["Название задания"])
+        app.typeText(title + "\n")
         let save = app.buttons["Сохранить задание"]
         if !save.isHittable { app.swipeUp() }
         try take("create")
@@ -87,13 +82,13 @@ final class Journey: XCTestCase {
         try take("detail")
         try mark("04-calendar")
         tab("Календарь")
-        let upcoming = row(title)
+        let upcoming = app.buttons["upcoming-" + title]
         if !upcoming.isHittable { app.swipeUp() }
         tap(upcoming)
         app.swipeDown()
         try take("calendar")
         Thread.sleep(forTimeInterval: 1.2)
-        let selected = row(title)
+        let selected = app.buttons["day-" + title]
         if !selected.isHittable { app.swipeUp() }
         tap(selected)
         try mark("05-progress")
@@ -112,16 +107,16 @@ final class Journey: XCTestCase {
         try take("subjects")
         tap(row("Программирование"))
         tap(row(title))
-        let menu = app.navigationBars.buttons.allElementsBoundByIndex.last!
-        tap(menu)
+        let actions = app.navigationBars.buttons.allElementsBoundByIndex.last!
+        tap(actions)
         tap(app.buttons["Редактировать"])
         tap(app.textFields["Название задания"])
-        app.typeText(" — итог")
+        app.typeText(" — итог\n")
         let editSave = app.buttons["Сохранить задание"]
         if !editSave.isHittable { app.swipeUp() }
         tap(editSave)
         XCTAssertTrue(app.staticTexts[title + " — итог"].exists)
-        tap(menu)
+        tap(actions)
         tap(app.buttons["Удалить"])
         tap(app.buttons["Удалить"])
         XCTAssertFalse(row(title).exists)

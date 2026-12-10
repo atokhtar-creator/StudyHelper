@@ -83,6 +83,7 @@ struct StudyHelperApp: App {
         WindowGroup {
             MainView()
                 .environmentObject(store)
+                .environment(\.locale, Locale(identifier: "ru_RU"))
                 .tint(.indigo)
         }
     }
@@ -169,7 +170,7 @@ struct DashboardView: View {
                                     .font(.title3.bold())
                                 Text(task.subject)
                                     .foregroundStyle(.secondary)
-                                Label(task.dueDate.formatted(date: .abbreviated, time: .omitted), systemImage: "calendar")
+                                Label(task.dueDate.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "ru_RU"))), systemImage: "calendar")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.orange)
                                 Text("Посмотреть задание")
@@ -300,7 +301,7 @@ struct TaskRow: View {
                 Text(task.subject)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                Label(task.dueDate.formatted(date: .abbreviated, time: .omitted), systemImage: "calendar")
+                Label(task.dueDate.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "ru_RU"))), systemImage: "calendar")
                     .font(.caption)
                     .foregroundStyle(task.isCompleted ? .green : (task.overdue ? .red : .orange))
                 if !task.isCompleted {
@@ -327,7 +328,7 @@ struct TaskDetailView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         Text(task.title).font(.largeTitle.bold())
                         Label(task.subject, systemImage: "book.closed")
-                        Label("Срок сдачи: \(task.dueDate.formatted(date: .long, time: .omitted))", systemImage: "calendar")
+                        Label("Срок сдачи: \(task.dueDate.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "ru_RU"))))", systemImage: "calendar")
                         Label(task.effectivePriority.rawValue + " приоритет", systemImage: "flag.fill").foregroundStyle(task.effectivePriority.color)
                         if task.overdue { Label("Срок сдачи истёк", systemImage: "exclamationmark.circle").foregroundStyle(.red) }
                         Divider()
@@ -411,10 +412,15 @@ struct AddTaskView: View {
                 TextField("Описание работы", text: $details, axis: .vertical).lineLimit(3...5)
                 Picker("Приоритет", selection: $priority) {
                     ForEach(TaskPriority.allCases) { Text($0.rawValue).tag($0) }
-                }
+                }.pickerStyle(.segmented)
+                .accessibilityIdentifier("priority")
             }
             Section("Срок сдачи") {
                 DatePicker("Дата", selection: $dueDate, displayedComponents: .date)
+                HStack(spacing: 16) {
+                    Button("Сегодня") { dueDate = .now }
+                    Button("Завтра") { dueDate = Calendar.current.date(byAdding: .day, value: 1, to: .now) ?? .now }
+                }.buttonStyle(.borderless)
             }
             Section {
                 Button("Сохранить задание") {
@@ -449,17 +455,19 @@ struct CalendarScreen: View {
                 DatePicker("День", selection: $selectedDate, displayedComponents: .date)
                     .datePickerStyle(.graphical)
             }
-            Section(selectedDate.formatted(date: .long, time: .omitted)) {
+            Section(selectedDate.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "ru_RU")))) {
                 if dayTasks.isEmpty {
                     ContentUnavailableView("Нет дедлайнов", systemImage: "calendar.badge.checkmark", description: Text("На выбранный день заданий нет"))
                 }
                 ForEach(dayTasks) { task in
                     NavigationLink { TaskDetailView(taskID: task.id) } label: { TaskRow(task: task) }
+                        .accessibilityIdentifier("day-" + task.title)
                 }
             }
             Section("Предстоящие дедлайны") {
                 ForEach(store.upcoming.filter { !$0.overdue }.prefix(5)) { task in
                     Button { selectedDate = task.dueDate } label: { TaskRow(task: task) }.buttonStyle(.plain)
+                        .accessibilityIdentifier("upcoming-" + task.title)
                 }
             }
         }.navigationTitle("Календарь")
