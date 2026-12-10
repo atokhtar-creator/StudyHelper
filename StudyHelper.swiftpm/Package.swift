@@ -13,7 +13,7 @@ let package = Package(
             teamIdentifier: "",
             displayVersion: "1.0",
             bundleVersion: "1",
-            appIcon: .placeholder(icon: .book),
+            appIcon: .placeholder(icon: .pencil),
             accentColor: .presetColor(.indigo),
             supportedDeviceFamilies: [.phone, .pad],
             supportedInterfaceOrientations: [
