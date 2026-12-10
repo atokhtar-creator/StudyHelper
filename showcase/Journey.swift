@@ -31,6 +31,21 @@ final class Journey: XCTestCase {
 
     func tab(_ name: String) { tap(app.tabBars.buttons[name]) }
 
+    func openTaskActions() {
+        let item = app.navigationBars["Детали задания"].buttons["task-actions"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        // Menu is visible in the navigation bar. Tapping its screen coordinate
+        // avoids XCTest trying to scroll the fixed toolbar as a list element.
+        let center = item.frame
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: center.midX - app.frame.minX,
+                                 dy: center.midY - app.frame.minY)).tap()
+    }
+
+    func menuItem(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
     func testStudentJourney() throws {
         continueAfterFailure = false
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -112,17 +127,16 @@ final class Journey: XCTestCase {
         try take("subjects")
         tap(row("Программирование"))
         tap(row(title))
-        let actions = app.navigationBars["Детали задания"].buttons["task-actions"]
-        tap(actions)
-        tap(app.buttons["Редактировать"])
+        openTaskActions()
+        tap(menuItem("Редактировать"))
         tap(app.buttons["Низкий"].firstMatch)
         try take("edit")
         let editSave = app.buttons["Сохранить задание"]
         if !editSave.isHittable { app.swipeUp() }
         tap(editSave)
         XCTAssertTrue(app.staticTexts["Низкий приоритет"].waitForExistence(timeout: 5))
-        tap(actions)
-        tap(app.buttons["Удалить"])
+        openTaskActions()
+        tap(menuItem("Удалить"))
         try take("confirm-delete")
         let confirmation = app.sheets.buttons["Удалить"].firstMatch
         if confirmation.exists { tap(confirmation) } else { tap(app.buttons["Удалить"].firstMatch) }
