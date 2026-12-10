@@ -365,6 +365,8 @@ struct TaskDetailView: View {
                         Button("Редактировать", systemImage: "pencil") { editing = true }
                         Button("Удалить", systemImage: "trash", role: .destructive) { confirmDelete = true }
                     } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel("Действия с заданием")
+                    .accessibilityIdentifier("task-actions")
                 }
             }
         }

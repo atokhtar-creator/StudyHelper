@@ -112,17 +112,22 @@ final class Journey: XCTestCase {
         try take("subjects")
         tap(row("Программирование"))
         tap(row(title))
-        let actions = app.navigationBars.buttons.allElementsBoundByIndex.last!
+        let actions = app.navigationBars["Детали задания"].buttons["task-actions"]
         tap(actions)
         tap(app.buttons["Редактировать"])
         tap(app.buttons["Низкий"].firstMatch)
+        try take("edit")
         let editSave = app.buttons["Сохранить задание"]
         if !editSave.isHittable { app.swipeUp() }
         tap(editSave)
         XCTAssertTrue(app.staticTexts["Низкий приоритет"].waitForExistence(timeout: 5))
         tap(actions)
         tap(app.buttons["Удалить"])
-        tap(app.buttons["Удалить"])
+        try take("confirm-delete")
+        let confirmation = app.sheets.buttons["Удалить"].firstMatch
+        if confirmation.exists { tap(confirmation) } else { tap(app.buttons["Удалить"].firstMatch) }
         XCTAssertFalse(row(title).exists)
+        tab("Главная")
+        XCTAssertTrue(app.staticTexts["0%"].waitForExistence(timeout: 6))
     }
 }
